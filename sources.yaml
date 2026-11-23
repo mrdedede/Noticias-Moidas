@@ -1,0 +1,55 @@
+defaults:
+  user_agent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36"
+  min_interval: 5m
+  timeout: 20s
+
+sources:
+  - name: Portal G1
+    country: BR
+    positioning: Center
+    strategy: RSS
+    endpoints:
+      - { url: https://g1.globo.com/rss/g1/politica/ }
+      - { url: https://g1.globo.com/rss/g1/economia/ }
+      - { url: https://g1.globo.com/rss/g1/mundo/ }
+  
+  - name: Folha de S. Paulo
+    country: BR
+    positioning: Center
+    strategy: RSS
+    endpoints:
+      - { url: https://feeds.folha.uol.com.br/poder/rss091.xml }
+      - { url: https://feeds.folha.uol.com.br/mercado/rss091.xml }
+      - { url: https://feeds.folha.uol.com.br/mundo/rss091.xml }
+  
+  - name: Estadão
+    country: BR
+    positioning: Right
+    strategy: RSS
+    endpoints:
+      - { url: https://www.estadao.com.br/arc/outboundfeeds/feeds/rss/sections/politica/ }
+      - { url: https://www.estadao.com.br/arc/outboundfeeds/feeds/rss/sections/economia/ }
+      - { url: https://www.estadao.com.br/arc/outboundfeeds/feeds/rss/sections/internacional/ }
+
+  - name: Gazeta do Povo
+    country: BR
+    positioning: Right
+    strategy: RSS
+    endpoints:
+      - { url: https://www.gazetadopovo.com.br/feed/rss/republica.xml }
+      - { url: https://www.gazetadopovo.com.br/feed/rss/economia.xml }
+      - { url: https://www.gazetadopovo.com.br/feed/rss/mundo.xml }
+
+  - name: The Intercept Brasil
+    country: BR
+    positioning: Left
+    strategy: RSS
+    endpoints:
+      - { url: https://www.intercept.com.br/feed/ }
+  
+  - name: Agência Pública
+    country: BR
+    positioning: Left
+    strategy: RSS
+    endpoints:
+      - { url: https://apublica.org/feed/ }
