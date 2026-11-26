@@ -40,15 +40,11 @@ type Endpoint struct {
 type Article struct {
 	Link        string
 	Title       string
+	Content     string
 	Description string
 	Published   time.Time
 }
 
 type Querier interface {
 	Fetch(m MediaOutlet) ([]Article, error)
-}
-
-type Extraction struct {
-	Text   string
-	Method string // "feed", "html", "snippet"
 }

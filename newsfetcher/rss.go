@@ -48,7 +48,7 @@ func (q *RSSQuerier) setValidators(url string, v validators) {
 	q.cache[url] = v
 }
 
-func (q RSSQuerier) Fetch(outlet MediaOutlet) ([]Article, error) {
+func (q *RSSQuerier) Fetch(outlet MediaOutlet) ([]Article, error) {
 	var articles []Article
 	var errs []error
 	for _, ep := range outlet.Endpoints {
