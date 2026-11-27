@@ -4,5 +4,7 @@ CREATE TABLE articles (
     title       TEXT NOT NULL,
     description TEXT,
     published   INTEGER,
+    content_hash TEXT,
+    date_source TEXT NOT NULL DEFAULT 'feed',
     fetched_at  INTEGER NOT NULL
 );

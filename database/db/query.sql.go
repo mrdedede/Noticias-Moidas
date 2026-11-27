@@ -13,7 +13,7 @@ import (
 const createArticle = `-- name: CreateArticle :one
 INSERT INTO articles (link, outlet, title, description, published, fetched_at)
 VALUES (?, ?, ?, ?, ?, ?)
-RETURNING link, outlet, title, description, published, fetched_at
+RETURNING link, outlet, title, description, published, content_hash, date_source, fetched_at
 `
 
 type CreateArticleParams struct {
@@ -41,6 +41,8 @@ func (q *Queries) CreateArticle(ctx context.Context, arg CreateArticleParams) (A
 		&i.Title,
 		&i.Description,
 		&i.Published,
+		&i.ContentHash,
+		&i.DateSource,
 		&i.FetchedAt,
 	)
 	return i, err

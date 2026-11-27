@@ -14,5 +14,36 @@ type Article struct {
 	Title       string
 	Description sql.NullString
 	Published   sql.NullInt64
+	ContentHash sql.NullString
+	DateSource  string
 	FetchedAt   int64
+}
+
+type ArticleEvent struct {
+	ArticleLink    string
+	EventID        string
+	Score          float64
+	MatcherVersion int64
+	CutoffVersion  int64
+}
+
+type DfVersion struct {
+	Version      int64
+	WindowStart  int64
+	WindowEnd    int64
+	ArticleCount int64
+	CutoffPct    float64
+	ComputedAt   int64
+}
+
+type Event struct {
+	ID        string
+	Title     string
+	FirstSeen int64
+	LastSeen  int64
+}
+
+type WeakToken struct {
+	Version int64
+	Token   string
 }
