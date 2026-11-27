@@ -2,6 +2,7 @@ package newsfetcher
 
 import (
 	"fmt"
+	"net/url"
 	"strings"
 	"time"
 )
@@ -34,11 +35,11 @@ type MediaOutlet struct {
 }
 
 type Endpoint struct {
-	Url string `yaml:"url"`
+	Url *url.URL `yaml:"url"`
 }
 
 type Article struct {
-	Link        string
+	Link        *url.URL
 	Title       string
 	Content     string
 	Description string

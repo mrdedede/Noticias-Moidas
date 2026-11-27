@@ -3,6 +3,7 @@ package newsfetcher
 import (
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"testing"
 )
 
@@ -16,7 +17,11 @@ func TestRSSQuerierFetch(t *testing.T) {
 	defer srv.Close()
 
 	q := RSSQuerier{Client: srv.Client(), cache: map[string]validators{}}
-	articles, err := q.Fetch(MediaOutlet{Endpoints: []Endpoint{{Url: srv.URL}}})
+	url, err := url.Parse(srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	articles, err := q.Fetch(MediaOutlet{Endpoints: []Endpoint{{Url: url}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +48,11 @@ func TestRSSQuerierFetchStatus(t *testing.T) {
 			defer srv.Close()
 
 			q := RSSQuerier{Client: srv.Client(), cache: map[string]validators{}}
-			_, err := q.Fetch(MediaOutlet{Endpoints: []Endpoint{{Url: srv.URL}}})
+			url, err := url.Parse(srv.URL)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, err = q.Fetch(MediaOutlet{Endpoints: []Endpoint{{Url: url}}})
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("err = %v, wantErr %v", err, tt.wantErr)
 			}

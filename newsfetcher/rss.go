@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"sync"
 	"time"
 
@@ -53,14 +54,14 @@ func (q *RSSQuerier) Fetch(outlet MediaOutlet) ([]Article, error) {
 	var errs []error
 	for _, ep := range outlet.Endpoints {
 		// Creation of the HTTP Request Agent
-		req, err := http.NewRequest("GET", ep.Url, nil)
+		req, err := http.NewRequest("GET", ep.Url.Hostname(), nil)
 		if err != nil {
 			errs = append(errs, err)
 			continue
 		}
 		req.Header.Set("User-Agent", q.UserAgent)
 		// Checking Cache for requests
-		v := q.getValidators(ep.Url)
+		v := q.getValidators(ep.Url.Hostname())
 		if v.etag != "" {
 			req.Header.Set("If-None-Match", v.etag)
 		}
@@ -83,7 +84,7 @@ func (q *RSSQuerier) Fetch(outlet MediaOutlet) ([]Article, error) {
 		}
 		// Creating Cache validators
 
-		q.setValidators(ep.Url, validators{
+		q.setValidators(ep.Url.Hostname(), validators{
 			etag:    resp.Header.Get("ETag"),
 			lastMod: resp.Header.Get("Last-Modified"),
 		})
@@ -96,8 +97,12 @@ func (q *RSSQuerier) Fetch(outlet MediaOutlet) ([]Article, error) {
 		}
 		for _, it := range doc.Channel.Items {
 			pub, _ := time.Parse(time.RFC1123Z, it.PubDate)
+			art_url, err := url.Parse(it.Link)
+			if err != nil {
+				errs = append(errs, fmt.Errorf("Error getting URL: %s", err.Error()))
+			}
 			articles = append(articles, Article{
-				Link:        it.Link,
+				Link:        art_url,
 				Title:       it.Title,
 				Description: it.Description,
 				Published:   pub,

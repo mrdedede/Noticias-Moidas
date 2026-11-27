@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 )
@@ -19,8 +20,10 @@ func TestHTMLExtractorReadsArticleBody(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	ex := NewHTMLExtractor(srv.Client(), NewHostLimiter(0))
-	got, err := ex.Extract(context.Background(), Article{Link: srv.URL + "/noticia"})
+	hostLimiter := NewHostLimiter(0)
+	ex := NewHTMLExtractor(srv.Client(), hostLimiter)
+	url, err := url.Parse(srv.URL)
+	got, err := ex.Extract(context.Background(), Article{Link: url})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,9 +55,10 @@ func TestHTMLExtractorFails(t *testing.T) {
 				fmt.Fprint(w, tt.body)
 			}))
 			defer srv.Close()
-
-			ex := NewHTMLExtractor(srv.Client(), NewHostLimiter(0))
-			got, err := ex.Extract(context.Background(), Article{Link: srv.URL})
+			hostLimiter := NewHostLimiter(0)
+			ex := NewHTMLExtractor(srv.Client(), hostLimiter)
+			url, err := url.Parse(srv.URL)
+			got, err := ex.Extract(context.Background(), Article{Link: url})
 			if err == nil {
 				t.Fatalf("want error, got %+v", got)
 			}
