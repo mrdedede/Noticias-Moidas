@@ -2,7 +2,7 @@ package main
 
 import (
 	"fmt"
-	newsfetcher "newsfeed/news_fetcher"
+	newsfetcher "newsfeed/newsfetcher"
 )
 
 func main() {
