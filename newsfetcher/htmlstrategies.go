@@ -170,3 +170,14 @@ func clean(s string) string {
 	}
 	return strings.Join(lines, "\n\n")
 }
+
+// plainText turns an HTML fragment into clean text, skipping script and style.
+func plainText(fragment string) string {
+	doc, err := html.Parse(strings.NewReader(fragment))
+	if err != nil {
+		return ""
+	}
+	var sb strings.Builder
+	collectText(doc, &sb)
+	return clean(sb.String())
+}

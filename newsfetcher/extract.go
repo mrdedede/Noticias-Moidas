@@ -1,6 +1,17 @@
 package newsfetcher
 
-import "context"
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+)
+
+const (
+	MethodHTML    = "html"
+	MethodFeed    = "feed"
+	MethodSnippet = "snippet"
+)
 
 type Extraction struct {
 	Text   string
@@ -11,13 +22,25 @@ type Extractor interface {
 	Extract(ctx context.Context, art Article) (Extraction, error)
 }
 
-const (
-	MethodHTML    = "html"
-	MethodFeed    = "feed"
-	MethodSnippet = "snippet"
-)
+type chain []Extractor
 
-// Should integrate all extractors into a single one
+func (c chain) Extract(ctx context.Context, art Article) (Extraction, error) {
+	var errs []error
+	for _, e := range c {
+		res, err := e.Extract(ctx, art)
+		if err != nil {
+			errs = append(errs, err)
+			continue
+		}
+		if strings.TrimSpace(res.Text) == "" {
+			errs = append(errs, fmt.Errorf("No content found for this article"))
+			continue
+		}
+		return res, nil
+	}
+	return Extraction{}, errors.Join(errs...)
+}
+
 func NewChain(exts ...Extractor) Extractor {
-	return nil
+	return chain(exts)
 }

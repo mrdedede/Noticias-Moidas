@@ -2,21 +2,18 @@ package newsfetcher
 
 import (
 	"context"
-	"net/http"
+	"errors"
 )
 
-type SnippetExtractor struct {
-	Client  *http.Client
-	Limiter HostLimiter
-}
+// SnippetExtractor takes the short description the feed carries. It's the last resort.
+type SnippetExtractor struct{}
 
-var _ Extractor = (*SnippetExtractor)(nil)
+var _ Extractor = SnippetExtractor{}
 
-func (e *SnippetExtractor) Extract(ctx context.Context, art Article) (Extraction, error) {
-	return Extraction{}, nil
-}
-
-func NewSnippetExtractor(client *http.Client, limiter HostLimiter) SnippetExtractor {
-	var extractor SnippetExtractor
-	return extractor
+func (e SnippetExtractor) Extract(ctx context.Context, art Article) (Extraction, error) {
+	text := plainText(art.Description)
+	if text == "" {
+		return Extraction{Method: MethodSnippet}, errors.New("feed item has no description")
+	}
+	return Extraction{Text: text, Method: MethodSnippet}, nil
 }

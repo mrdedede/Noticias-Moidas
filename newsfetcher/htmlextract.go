@@ -46,10 +46,10 @@ func (e *HtmlExtractor) fetch(ctx context.Context, art Article) (*html.Node, err
 	}
 	// HTTP GET the link
 	resp, err := e.Client.Get(art.Link.String())
-	defer resp.Body.Close()
 	if err != nil {
 		return nil, fmt.Errorf("Error performing HTTP request: %s", err.Error())
 	}
+	defer resp.Body.Close()
 	if resp.StatusCode != 200 {
 		return nil, fmt.Errorf("HTTP Request failed with status: %s", resp.Status)
 	}
