@@ -99,6 +99,5 @@ Each stored label keeps its sampling rate and source. Embeddings store the model
 
 ## Open items
 
-- Check how `database/schema.sql` is applied to existing databases, then add `events`, `article_events`, and the new columns (`date_source`, `content_hash`, `matcher_version`, `cutoff_version`, `score`).
 - Decide the drift cap K or N, the window length, and the cutoff percentage N. These come from tuning, not from this spec.
 - Confirm the labelled-set size from the expected predicted-"same" rate.
