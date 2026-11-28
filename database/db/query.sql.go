@@ -10,6 +10,17 @@ import (
 	"database/sql"
 )
 
+const articleExists = `-- name: ArticleExists :one
+SELECT EXISTS (SELECT 1 FROM articles WHERE link = ?)
+`
+
+func (q *Queries) ArticleExists(ctx context.Context, link string) (bool, error) {
+	row := q.db.QueryRowContext(ctx, articleExists, link)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const createArticle = `-- name: CreateArticle :one
 INSERT INTO articles (link, outlet, title, description, published, fetched_at)
 VALUES (?, ?, ?, ?, ?, ?)
@@ -48,6 +59,120 @@ func (q *Queries) CreateArticle(ctx context.Context, arg CreateArticleParams) (A
 	return i, err
 }
 
+const createArticleEvent = `-- name: CreateArticleEvent :one
+INSERT INTO article_events (article_link, event_id, score, matcher_version, cutoff_version)
+VALUES (?, ?, ?, ?, ?)
+RETURNING article_link, event_id, score, matcher_version, cutoff_version
+`
+
+type CreateArticleEventParams struct {
+	ArticleLink    string
+	EventID        string
+	Score          float64
+	MatcherVersion int64
+	CutoffVersion  int64
+}
+
+func (q *Queries) CreateArticleEvent(ctx context.Context, arg CreateArticleEventParams) (ArticleEvent, error) {
+	row := q.db.QueryRowContext(ctx, createArticleEvent,
+		arg.ArticleLink,
+		arg.EventID,
+		arg.Score,
+		arg.MatcherVersion,
+		arg.CutoffVersion,
+	)
+	var i ArticleEvent
+	err := row.Scan(
+		&i.ArticleLink,
+		&i.EventID,
+		&i.Score,
+		&i.MatcherVersion,
+		&i.CutoffVersion,
+	)
+	return i, err
+}
+
+const createDfVersion = `-- name: CreateDfVersion :one
+INSERT INTO df_versions (version, window_start, window_end, article_count, cutoff_pct, computed_at)
+VALUES (?, ?, ?, ?, ?, ?)
+RETURNING version, window_start, window_end, article_count, cutoff_pct, computed_at
+`
+
+type CreateDfVersionParams struct {
+	Version      int64
+	WindowStart  int64
+	WindowEnd    int64
+	ArticleCount int64
+	CutoffPct    float64
+	ComputedAt   int64
+}
+
+func (q *Queries) CreateDfVersion(ctx context.Context, arg CreateDfVersionParams) (DfVersion, error) {
+	row := q.db.QueryRowContext(ctx, createDfVersion,
+		arg.Version,
+		arg.WindowStart,
+		arg.WindowEnd,
+		arg.ArticleCount,
+		arg.CutoffPct,
+		arg.ComputedAt,
+	)
+	var i DfVersion
+	err := row.Scan(
+		&i.Version,
+		&i.WindowStart,
+		&i.WindowEnd,
+		&i.ArticleCount,
+		&i.CutoffPct,
+		&i.ComputedAt,
+	)
+	return i, err
+}
+
+const createEvent = `-- name: CreateEvent :one
+INSERT INTO events (id, title, first_seen, last_seen)
+VALUES (?, ?, ?, ?)
+RETURNING id, title, first_seen, last_seen
+`
+
+type CreateEventParams struct {
+	ID        string
+	Title     string
+	FirstSeen int64
+	LastSeen  int64
+}
+
+func (q *Queries) CreateEvent(ctx context.Context, arg CreateEventParams) (Event, error) {
+	row := q.db.QueryRowContext(ctx, createEvent,
+		arg.ID,
+		arg.Title,
+		arg.FirstSeen,
+		arg.LastSeen,
+	)
+	var i Event
+	err := row.Scan(
+		&i.ID,
+		&i.Title,
+		&i.FirstSeen,
+		&i.LastSeen,
+	)
+	return i, err
+}
+
+const createWeakToken = `-- name: CreateWeakToken :exec
+INSERT INTO weak_tokens (version, token)
+VALUES (?, ?)
+`
+
+type CreateWeakTokenParams struct {
+	Version int64
+	Token   string
+}
+
+func (q *Queries) CreateWeakToken(ctx context.Context, arg CreateWeakTokenParams) error {
+	_, err := q.db.ExecContext(ctx, createWeakToken, arg.Version, arg.Token)
+	return err
+}
+
 const deleteArticle = `-- name: DeleteArticle :exec
 DELETE FROM articles
 WHERE link = ?
@@ -56,6 +181,18 @@ WHERE link = ?
 func (q *Queries) DeleteArticle(ctx context.Context, link string) error {
 	_, err := q.db.ExecContext(ctx, deleteArticle, link)
 	return err
+}
+
+const getContentHash = `-- name: GetContentHash :one
+SELECT content_hash FROM articles
+WHERE link = ? LIMIT 1
+`
+
+func (q *Queries) GetContentHash(ctx context.Context, link string) (sql.NullString, error) {
+	row := q.db.QueryRowContext(ctx, getContentHash, link)
+	var content_hash sql.NullString
+	err := row.Scan(&content_hash)
+	return content_hash, err
 }
 
 const getDescription = `-- name: GetDescription :one
@@ -80,6 +217,26 @@ func (q *Queries) GetFetchDate(ctx context.Context, link string) (int64, error) 
 	var fetched_at int64
 	err := row.Scan(&fetched_at)
 	return fetched_at, err
+}
+
+const getLatestDfVersion = `-- name: GetLatestDfVersion :one
+SELECT version, window_start, window_end, article_count, cutoff_pct, computed_at FROM df_versions
+ORDER BY version DESC
+LIMIT 1
+`
+
+func (q *Queries) GetLatestDfVersion(ctx context.Context) (DfVersion, error) {
+	row := q.db.QueryRowContext(ctx, getLatestDfVersion)
+	var i DfVersion
+	err := row.Scan(
+		&i.Version,
+		&i.WindowStart,
+		&i.WindowEnd,
+		&i.ArticleCount,
+		&i.CutoffPct,
+		&i.ComputedAt,
+	)
+	return i, err
 }
 
 const getOutlet = `-- name: GetOutlet :one
@@ -118,6 +275,149 @@ func (q *Queries) GetTitle(ctx context.Context, link string) (string, error) {
 	return title, err
 }
 
+const listEventMembers = `-- name: ListEventMembers :many
+SELECT a.link, a.title, a.description, a.published
+FROM article_events ae
+JOIN articles a ON a.link = ae.article_link
+WHERE ae.event_id = ?
+ORDER BY a.published
+LIMIT ?
+`
+
+type ListEventMembersParams struct {
+	EventID string
+	Limit   int64
+}
+
+type ListEventMembersRow struct {
+	Link        string
+	Title       string
+	Description sql.NullString
+	Published   sql.NullInt64
+}
+
+func (q *Queries) ListEventMembers(ctx context.Context, arg ListEventMembersParams) ([]ListEventMembersRow, error) {
+	rows, err := q.db.QueryContext(ctx, listEventMembers, arg.EventID, arg.Limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListEventMembersRow
+	for rows.Next() {
+		var i ListEventMembersRow
+		if err := rows.Scan(
+			&i.Link,
+			&i.Title,
+			&i.Description,
+			&i.Published,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listEventsInWindow = `-- name: ListEventsInWindow :many
+SELECT id, title, first_seen, last_seen FROM events
+WHERE last_seen BETWEEN ? AND ?
+`
+
+type ListEventsInWindowParams struct {
+	FromLastSeen int64
+	ToLastSeen   int64
+}
+
+func (q *Queries) ListEventsInWindow(ctx context.Context, arg ListEventsInWindowParams) ([]Event, error) {
+	rows, err := q.db.QueryContext(ctx, listEventsInWindow, arg.FromLastSeen, arg.ToLastSeen)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Event
+	for rows.Next() {
+		var i Event
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.FirstSeen,
+			&i.LastSeen,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listWeakTokens = `-- name: ListWeakTokens :many
+SELECT token FROM weak_tokens
+WHERE version = ?
+`
+
+func (q *Queries) ListWeakTokens(ctx context.Context, version int64) ([]string, error) {
+	rows, err := q.db.QueryContext(ctx, listWeakTokens, version)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var token string
+		if err := rows.Scan(&token); err != nil {
+			return nil, err
+		}
+		items = append(items, token)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const updateArticleContent = `-- name: UpdateArticleContent :exec
+UPDATE articles SET
+title = ?,
+description = ?,
+content_hash = ?,
+fetched_at = ?
+WHERE link = ?
+`
+
+type UpdateArticleContentParams struct {
+	Title       string
+	Description sql.NullString
+	ContentHash sql.NullString
+	FetchedAt   int64
+	Link        string
+}
+
+func (q *Queries) UpdateArticleContent(ctx context.Context, arg UpdateArticleContentParams) error {
+	_, err := q.db.ExecContext(ctx, updateArticleContent,
+		arg.Title,
+		arg.Description,
+		arg.ContentHash,
+		arg.FetchedAt,
+		arg.Link,
+	)
+	return err
+}
+
 const updateDescription = `-- name: UpdateDescription :exec
 UPDATE articles SET
 description = ?,
@@ -133,5 +433,20 @@ type UpdateDescriptionParams struct {
 
 func (q *Queries) UpdateDescription(ctx context.Context, arg UpdateDescriptionParams) error {
 	_, err := q.db.ExecContext(ctx, updateDescription, arg.Description, arg.FetchedAt, arg.Link)
+	return err
+}
+
+const updateEventLastSeen = `-- name: UpdateEventLastSeen :exec
+UPDATE events SET last_seen = ?
+WHERE id = ?
+`
+
+type UpdateEventLastSeenParams struct {
+	LastSeen int64
+	ID       string
+}
+
+func (q *Queries) UpdateEventLastSeen(ctx context.Context, arg UpdateEventLastSeenParams) error {
+	_, err := q.db.ExecContext(ctx, updateEventLastSeen, arg.LastSeen, arg.ID)
 	return err
 }
